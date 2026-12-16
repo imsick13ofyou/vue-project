@@ -1,43 +1,38 @@
-# Занятие 3 по Vue.js
+# Quasar App (vue-quasar)
 
-Четыре практических упражнения из раздела 15 по свойствам компонентов, событиям, слотам и сохранению состояния.
+## Install the dependencies
 
-## Технологии
-
-Vue 3, Composition API и `<script setup>`, JavaScript, Vite, нативные HTML/CSS, npm. Без TypeScript, маршрутизации, глобального состояния, UI-библиотек и дополнительных тестовых фреймворков.
-
-## Установка и запуск
-
-Нужен Node.js версии `^22.18.0` или `>=24.12.0` и npm. Выполняйте команды из корня проекта, где находится `package.json`.
-
-```sh
-npm install
-npm run dev
+```bash
+pnpm install
+# or: yarn/npm/bun install
 ```
 
-Откройте локальный адрес, который напечатает Vite (обычно `http://localhost:5173`). Для повторяемой установки по `package-lock.json` вместо `npm install` можно использовать `npm ci`.
+### Start the app in development mode (HMR, error reporting, etc.)
 
-Если PowerShell блокирует `npm.ps1`, используйте `npm.cmd install` и `npm.cmd run dev`.
-
-## Сборка
-
-```sh
-npm run build
+```bash
+quasar dev
 ```
 
-Результат находится в `dist/`. Локально проверить готовую сборку:
+### Format & Lint the files
 
-```sh
-npm run preview
+```bash
+pnpm run lint
+# or: yarn/npm/bun run lint
 ```
 
-Адрес предпросмотра будет указан в терминале. Остановить сервер можно сочетанием `Ctrl+C`.
+...or just check formatting & linting:
 
-## Упражнения
+```bash
+pnpm run lint:check
+# or: yarn/npm/bun run lint:check
+```
 
-- **Карточка приветствия** (`GreetingCard.vue`). Три карточки создаются из массива. Для Софьи передаётся только имя, поэтому компонент показывает возраст 18 лет и роль «Студент».
-- **Счётчик с событием** (`CounterButton.vue`). Кнопки «Яблоки» и «Груши» увеличивают независимые счётчики на 1 и 5. Каждая отправляет значение событием `change`, а сумма вычисляется в `App.vue`.
-- **Блок со слотами** (`InfoBox.vue`). Первый пример использует стандартный заголовок, второй передаёт свой, третий дополнительно заполняет нижний слот.
-- **Список задач** (`TodoItem.vue`). Родитель хранит задачи, дочерний компонент сообщает об отметке и удалении. Список поддерживает добавление клавишей Enter, подсчёт оставшихся задач и очистку выполненных. `useLocalStorage` восстанавливает список при загрузке и сохраняет изменения через глубокое наблюдение (`watch`).
+### Build the app for production
 
-Компоненты находятся в `src/components/`, функция для работы с хранилищем — в `src/composables/`. Задачи остаются в текущем браузере. Если хранилище недоступно, список работает до перезагрузки страницы и показывает сообщение об ошибке.
+```bash
+quasar build
+```
+
+### Customize the configuration
+
+See [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-file).

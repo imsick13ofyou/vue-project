@@ -1,0 +1,145 @@
+:root {
+  --background: #f5f7f6;
+  --surface: #fff;
+  --text: #{$dark};
+  --muted: #5d6c64;
+  --border: #dce5df;
+  --control-border: #83958a;
+  --green: #{$primary};
+  --green-light: #{$secondary};
+}
+
+body {
+  color: var(--text);
+  background: var(--background);
+}
+
+.lesson-header {
+  background: #e4f2e9;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.lesson-header .q-toolbar__title {
+  font-size: 1rem;
+  white-space: normal;
+}
+
+.lesson-nav-link {
+  border-radius: 8px;
+}
+
+.lesson-nav-active {
+  background: var(--green-light);
+  color: var(--green);
+  font-weight: 650;
+}
+
+.lesson-page {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 56px) clamp(20px, 4vw, 48px);
+}
+
+.lesson-page--narrow {
+  max-width: 720px;
+}
+
+.lesson-title {
+  margin: 0 0 24px;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.lesson-card-title {
+  margin-top: 0;
+  margin-bottom: 4px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.lesson-surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.lesson-muted,
+.lesson-surface .q-item__label--caption {
+  color: var(--muted);
+}
+
+.lesson-badge {
+  padding: 5px 8px;
+  background: var(--green-light);
+  color: var(--green);
+}
+
+.lesson-button,
+.lesson-header .q-btn,
+.lesson-surface .q-toggle {
+  min-height: 44px;
+}
+
+.lesson-header .q-btn {
+  min-width: 44px;
+}
+
+.lesson-button {
+  font-weight: 600;
+}
+
+.lesson-surface .q-field:not(.q-field--focused):not(.q-field--error) .q-field__label {
+  color: var(--muted);
+}
+
+.lesson-surface .q-field--outlined .q-field__control::before {
+  border-color: var(--control-border);
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  transform: translateY(calc(-100% - 16px));
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--green);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.q-layout :is(.q-btn, .lesson-nav-link, .q-toggle, .skip-link):focus-visible {
+  outline: 3px solid var(--green) !important;
+  outline-offset: 2px;
+}
+
+#lesson-content:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-button:not(:focus-visible) {
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .lesson-button:active:enabled:not(:focus-visible) {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q-body--layout-animate :is(.q-drawer, .q-layout__section--marginal, .q-page-container),
+  .q-layout :is(.q-drawer__backdrop, .q-toggle__thumb, .q-toggle__track, .q-ripple__inner) {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
