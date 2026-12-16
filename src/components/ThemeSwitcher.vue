@@ -1,29 +1,48 @@
-﻿<script setup>
-import { ref } from 'vue'
+<script setup>
+import { ref } from "vue";
 
-const isDark = ref(false)
+const isDark = ref(false);
 
 function toggleTheme() {
-  isDark.value = !isDark.value
+  isDark.value = !isDark.value;
 }
 </script>
 
 <template>
-  <div class="theme-preview" :class="{ 'theme-light': !isDark, 'theme-dark': isDark }">
-    <span class="theme-label">{{ isDark ? 'Тёмный режим' : 'Светлый режим' }}</span>
-    <h3>Один блок — два настроения</h3>
-    <p>Интерфейс может меняться вместе с данными. Нажмите кнопку, чтобы переключить оформление этого блока.</p>
+  <div
+    id="theme-preview"
+    class="theme-preview"
+    :class="{ 'theme-dark': isDark }"
+  >
+    <p class="theme-label" aria-live="polite">
+      {{ isDark ? "Тёмная тема" : "Светлая тема" }}
+    </p>
+    <p>Оформление меняется только в этом блоке.</p>
   </div>
-  <button type="button" :aria-pressed="isDark" @click="toggleTheme">{{ isDark ? 'Включить светлый режим' : 'Включить тёмный режим' }}</button>
+  <button type="button" aria-controls="theme-preview" @click="toggleTheme">
+    {{ isDark ? "Включить светлую тему" : "Включить тёмную тему" }}
+  </button>
 </template>
 
 <style scoped>
-.theme-preview { padding: 22px; border: 1px solid; border-radius: 12px; margin-bottom: 20px; }
-.theme-light { background: #f5f8f6; color: #23342e; border-color: #dce5df; }
-.theme-dark { background: #23342e; color: #f1f7f3; border-color: #23342e; }
-.theme-label { font-size: .72rem; color: #496555; }
-.theme-dark .theme-label { color: #9cdbb9; }
-h3 { font-size: 1.16rem; line-height: 1.4; margin: 13px 0 10px; }
-p { margin: 0; font-size: .85rem; line-height: 1.7; }
-button { align-self: flex-start; }
+.theme-preview {
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  background: var(--background);
+  color: var(--text);
+}
+.theme-dark {
+  background: var(--text);
+  color: var(--green-light);
+}
+p {
+  margin: 0;
+  line-height: 1.5;
+}
+.theme-label {
+  font-weight: 650;
+  font-size: 1.125rem;
+  margin-bottom: 4px;
+}
 </style>
