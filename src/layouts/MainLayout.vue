@@ -14,7 +14,7 @@
           :aria-expanded="leftDrawerOpen"
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
-        <q-toolbar-title class="text-weight-bold">Практика Vue · Занятие 4</q-toolbar-title>
+        <q-toolbar-title class="text-weight-bold">Практика Vue</q-toolbar-title>
       </q-toolbar>
     </q-header>
 
@@ -45,6 +45,8 @@ const links = [
   { label: 'Карточка профиля', icon: 'person', to: '/profile' },
   { label: 'Форма регистрации', icon: 'assignment', to: '/registration' },
   { label: 'Курсы', icon: 'school', to: '/courses' },
+  { label: 'Студенты', icon: 'groups', to: '/students' },
+  { label: 'Каталог книг', icon: 'menu_book', to: '/books' },
 ]
 
 const route = useRoute()

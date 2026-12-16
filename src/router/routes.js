@@ -9,6 +9,8 @@ const routes = [
       { path: 'profile', component: () => import('@/pages/ProfilePage.vue') },
       { path: 'registration', component: () => import('@/pages/RegistrationPage.vue') },
       { path: 'courses', component: () => import('@/pages/CoursesPage.vue') },
+      { path: 'students', component: () => import('@/pages/StudentsPage.vue') },
+      { path: 'books', component: () => import('@/pages/BooksPage.vue') },
     ],
   },
 
