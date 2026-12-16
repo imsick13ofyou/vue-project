@@ -24,7 +24,8 @@ body {
   min-width: 280px;
 }
 button,
-input {
+input,
+select {
   font: inherit;
 }
 button {
@@ -68,7 +69,8 @@ button.secondary:disabled {
   border-color: #e2e7e3;
 }
 input[type="text"],
-input[type="number"] {
+input[type="number"],
+select {
   width: 100%;
   min-width: 0;
   min-height: 46px;
@@ -82,13 +84,6 @@ input[type="number"] {
 }
 input::placeholder {
   color: var(--muted);
-}
-input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--green);
-  cursor: pointer;
-  flex-shrink: 0;
 }
 label {
   display: block;
@@ -107,7 +102,8 @@ a:active {
   outline: 3px solid var(--green);
   outline-offset: 4px;
 }
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline-offset: 2px;
 }
 p {
@@ -119,10 +115,20 @@ p {
   font-size: 0.875rem;
   line-height: 1.5;
 }
-.button-row {
+.exercise-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.exercise-list > li {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
 }
 .skip-link {
   position: absolute;

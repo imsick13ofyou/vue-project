@@ -1,9 +1,8 @@
 <script setup>
-import HelloVue from "./components/HelloVue.vue";
-import BoundedCounter from "./components/BoundedCounter.vue";
-import UsernameInput from "./components/UsernameInput.vue";
-import ThemeSwitcher from "./components/ThemeSwitcher.vue";
-import StudentCard from "./components/StudentCard.vue";
+import GradeLabel from "./components/GradeLabel.vue";
+import ShoppingList from "./components/ShoppingList.vue";
+import CourseCatalog from "./components/CourseCatalog.vue";
+import GradeStatistics from "./components/GradeStatistics.vue";
 </script>
 
 <template>
@@ -12,59 +11,36 @@ import StudentCard from "./components/StudentCard.vue";
     <header class="intro" aria-labelledby="page-title">
       <div class="wrap intro-layout">
         <div>
-          <h1 id="page-title">Введение в Vue.js</h1>
+          <h1 id="page-title">Занятие 2 по Vue.js</h1>
+
         </div>
         <nav class="lesson-nav" aria-label="Содержание занятия">
           <ol>
-            <li><a href="#hello-title">Привет, Vue!</a></li>
-            <li><a href="#counter-title">Счётчик с границами</a></li>
-            <li><a href="#username-title">Знакомство в реальном времени</a></li>
-            <li><a href="#theme-title">Переключатель темы</a></li>
+            <li><a href="#grade-title">Оценка словами</a></li>
+            <li><a href="#shopping-title">Список покупок</a></li>
+            <li><a href="#catalog-title">Каталог курсов</a></li>
+            <li><a href="#statistics-title">Статистика оценок</a></li>
           </ol>
-          <a class="project-link" href="#student-title">Итоговый проект</a>
         </nav>
       </div>
     </header>
 
-    <div class="wrap exercises" id="exercises" tabindex="-1">
-      <section class="exercise" aria-labelledby="hello-title">
-        <div class="exercise-intro">
-          <h2 id="hello-title" tabindex="-1">Привет, Vue!</h2>
-
-        </div>
-        <div class="exercise-demo"><HelloVue /></div>
+    <div id="exercises" class="wrap exercises" tabindex="-1">
+      <section class="exercise" aria-labelledby="grade-title">
+        <h2 id="grade-title" tabindex="-1">Оценка словами</h2>
+        <div class="exercise-demo"><GradeLabel /></div>
       </section>
-
-      <section class="exercise" aria-labelledby="counter-title">
-        <div class="exercise-intro">
-          <h2 id="counter-title" tabindex="-1">Счётчик с границами</h2>
-        </div>
-        <div class="exercise-demo"><BoundedCounter /></div>
+      <section class="exercise" aria-labelledby="shopping-title">
+        <h2 id="shopping-title" tabindex="-1">Список покупок</h2>
+        <div class="exercise-demo"><ShoppingList /></div>
       </section>
-
-      <section class="exercise" aria-labelledby="username-title">
-        <div class="exercise-intro">
-          <h2 id="username-title" tabindex="-1">
-            Знакомство в реальном времени
-          </h2>
- 
-        </div>
-        <div class="exercise-demo"><UsernameInput /></div>
+      <section class="exercise" aria-labelledby="catalog-title">
+        <h2 id="catalog-title" tabindex="-1">Каталог курсов</h2>
+        <div class="exercise-demo"><CourseCatalog /></div>
       </section>
-
-      <section class="exercise" aria-labelledby="theme-title">
-        <div class="exercise-intro">
-          <h2 id="theme-title" tabindex="-1">Переключатель темы</h2>
-    
-        </div>
-        <div class="exercise-demo"><ThemeSwitcher /></div>
-      </section>
-
-      <section class="exercise final-project" aria-labelledby="student-title">
-        <div class="exercise-intro">
-          <h2 id="student-title" tabindex="-1">Карточка студента</h2>
-        </div>
-        <div class="exercise-demo"><StudentCard /></div>
+      <section class="exercise" aria-labelledby="statistics-title">
+        <h2 id="statistics-title" tabindex="-1">Статистика оценок</h2>
+        <div class="exercise-demo"><GradeStatistics /></div>
       </section>
     </div>
   </main>
@@ -98,28 +74,25 @@ h2 {
 h1 {
   font-size: 3.5rem;
   line-height: 1.05;
-  max-width: 13ch;
+  max-width: 16ch;
 }
 h2 {
   font-size: 1.75rem;
   line-height: 1.18;
   scroll-margin-top: 24px;
 }
-.intro p,
-.exercise-intro > p:not(.concepts) {
-  margin: 14px 0 0;
-  line-height: 1.6;
-  color: var(--muted);
-}
 .intro p {
   max-width: 42ch;
+  margin: 14px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
 }
 .lesson-nav ol {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 32px;
   padding-inline-start: 1.4em;
-  margin: 0 0 14px;
+  margin: 0;
 }
 .lesson-nav li {
   padding-inline-start: 5px;
@@ -135,9 +108,6 @@ h2 {
   font-size: 0.9375rem;
   line-height: 1.45;
 }
-.project-link {
-  font-weight: 650;
-}
 .exercises {
   padding-bottom: 32px;
 }
@@ -146,26 +116,10 @@ h2 {
   padding-block: 36px;
   border-bottom: 1px solid var(--border);
 }
-.exercise-intro > p:not(.concepts) {
-  max-width: 36ch;
-}
 .exercise-demo {
   min-width: 0;
 }
-.concepts {
-  margin: 18px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.concepts code {
-  color: var(--green);
-  font-size: 0.8125rem;
-  background: var(--green-light);
-  border-radius: 4px;
-  padding: 3px 7px;
-}
-.final-project {
+.exercise:last-child {
   border-bottom: 0;
 }
 @media (max-width: 760px) {
@@ -192,7 +146,6 @@ h2 {
   .lesson-nav ol {
     grid-template-columns: 1fr;
     gap: 0;
-    margin-bottom: 4px;
   }
 }
 </style>
