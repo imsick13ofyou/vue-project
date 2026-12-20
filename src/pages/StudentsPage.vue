@@ -164,6 +164,25 @@
               :rules="[gradeRule]"
               :disable="saving"
             />
+            <q-select
+              v-model="draft.studyStatus"
+              outlined
+              label="Статус обучения"
+              :options="['Учится', 'Академический отпуск']"
+              :disable="saving"
+              class="q-mb-md"
+            />
+            <q-input
+              v-if="draft.studyStatus === 'Академический отпуск'"
+              v-model="draft.academicLeaveUntil"
+              outlined
+              type="date"
+              stack-label
+              label="Дата окончания академического отпуска"
+              aria-required="true"
+              :rules="[(value) => Boolean(value) || 'Укажите дату окончания отпуска.']"
+              :disable="saving"
+            />
             <q-banner v-if="saveError" class="text-negative" role="alert">{{ saveError }}</q-banner>
             <p v-if="saving" class="lesson-muted q-mb-none" role="status">Сохранение данных…</p>
           </q-card-section>
@@ -266,15 +285,28 @@ function readGrade(value) {
 
 function openEditor(student) {
   saveError.value = ''
-  draft.value = student ? { ...student } : { name: '', group: '', grade: '' }
+  draft.value = {
+    name: '',
+    group: '',
+    grade: '',
+    studyStatus: 'Учится',
+    academicLeaveUntil: '',
+    ...student,
+  }
   editorOpen.value = true
 }
 
 async function saveStudent() {
   if (saving.value) return
   saveError.value = ''
-  const { id, name, group, grade } = draft.value
-  const details = { name: name.trim(), group: group.trim(), grade: readGrade(grade) }
+  const { id, name, group, grade, studyStatus, academicLeaveUntil } = draft.value
+  const details = {
+    name: name.trim(),
+    group: group.trim(),
+    grade: readGrade(grade),
+    studyStatus,
+    academicLeaveUntil: studyStatus === 'Академический отпуск' ? academicLeaveUntil : null,
+  }
   try {
     if (id) {
       await store.updateStudent(id, details)

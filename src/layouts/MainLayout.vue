@@ -15,6 +15,31 @@
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
         <q-toolbar-title class="text-weight-bold">Управление студентами</q-toolbar-title>
+        <div
+          v-if="auth.user || route.name !== 'login'"
+          class="header-auth row items-center no-wrap q-gutter-xs"
+        >
+          <template v-if="auth.user">
+            <span class="header-user">{{ auth.user.name }}</span>
+            <q-btn
+              flat
+              no-caps
+              color="primary"
+              class="lesson-button"
+              label="Выйти"
+              @click="logout"
+            />
+          </template>
+          <q-btn
+            v-else
+            flat
+            no-caps
+            color="primary"
+            class="lesson-button"
+            label="Войти"
+            :to="{ name: 'login' }"
+          />
+        </div>
       </q-toolbar>
     </q-header>
 
@@ -36,8 +61,9 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import EssentialLink from '../components/EssentialLink.vue'
+import { useAuthStore } from '../stores/auth.js'
 
 const links = [
   { label: 'Главная', icon: 'home', to: '/' },
@@ -51,8 +77,15 @@ const links = [
 ]
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const leftDrawerOpen = ref(false)
 const mainContent = ref(null)
+
+function logout() {
+  auth.logout()
+  router.replace({ name: 'login' })
+}
 
 watch(
   () => route.path,
@@ -60,3 +93,19 @@ watch(
   { flush: 'post' },
 )
 </script>
+
+<style scoped>
+.header-user {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .lesson-header .q-toolbar {
+    flex-wrap: wrap;
+  }
+  .header-auth {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+</style>
