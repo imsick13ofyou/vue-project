@@ -10,13 +10,13 @@
       class="lesson-surface catalog-table"
       flat
       row-key="id"
-      :rows="students"
+      :rows="filteredStudents"
       :columns="columns"
-      :filter="search?.trim() || ''"
       :rows-per-page-options="[5, 10, 0]"
       selection="multiple"
-      no-data-label="Список студентов пуст."
-      no-results-label="Студенты не найдены. Измените запрос."
+      :no-data-label="
+        students.length ? 'Студенты не найдены. Измените запрос.' : 'Список студентов пуст.'
+      "
     >
       <template #top>
         <q-input
@@ -25,7 +25,7 @@
           dense
           outlined
           clearable
-          label="Поиск студентов"
+          label="Поиск по имени"
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
@@ -65,6 +65,15 @@
       </template>
       <template #body-cell-actions="cell">
         <q-td :props="cell">
+          <q-btn
+            flat
+            no-caps
+            color="primary"
+            class="lesson-button"
+            label="Подробнее"
+            :aria-label="`Подробнее: ${cell.row.name}`"
+            :to="{ name: 'student', params: { id: cell.row.id } }"
+          />
           <q-btn
             flat
             round
@@ -163,47 +172,17 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { date, uid, useQuasar } from 'quasar'
-import { useLocalStorage } from '@/composables/useLocalStorage.js'
+import {
+  passingGrade,
+  students,
+  storageError,
+  studentStatus,
+} from '../composables/studentDirectory.js'
 
 const $q = useQuasar()
-const passingGrade = 60
 const gradeError = 'Введите число от 0 до 100.'
-const initialStudents = [
-  ['Анна Волкова', 'ВИ-24', 94, '2026-09-02'],
-  ['Илья Орлов', 'ИТ-24', 78, '2026-09-03'],
-  ['Софья Миронова', 'ВИ-24', 88, '2026-09-03'],
-  ['Михаил Петров', 'ИТ-24', 57, '2026-09-04'],
-  ['Дарья Белова', 'ПИ-24', 100, '2026-09-04'],
-  ['Кирилл Соколов', 'ПИ-24', 66, '2026-09-05'],
-  ['Мария Кузнецова', 'ВИ-24', 60, '2026-09-06'],
-  ['Артём Фомин', 'ИТ-24', 49, '2026-09-07'],
-].map(([name, group, grade, added], index) => ({
-  id: String(index + 1),
-  name,
-  group,
-  grade,
-  added,
-}))
-
-const { state: students, storageError } = useLocalStorage(
-  'vue-session-5-students',
-  initialStudents,
-  (value) =>
-    Array.isArray(value) &&
-    value.every(
-      (row) =>
-        typeof row?.id === 'string' &&
-        typeof row.name === 'string' &&
-        typeof row.group === 'string' &&
-        typeof row.grade === 'number' &&
-        row.grade >= 0 &&
-        row.grade <= 100 &&
-        typeof row.added === 'string',
-    ),
-)
-
 const columns = [
   {
     name: 'name',
@@ -225,7 +204,7 @@ const columns = [
   {
     name: 'status',
     label: 'Статус',
-    field: (row) => (row.grade >= passingGrade ? 'Сдал' : 'Не сдал'),
+    field: (row) => studentStatus(row.grade),
     align: 'left',
   },
   {
@@ -239,8 +218,17 @@ const columns = [
 ]
 
 const search = ref('')
+const nameQuery = computed(() => search.value?.trim().toLocaleLowerCase('ru') || '')
+const filteredStudents = computed(() =>
+  students.value.filter((student) =>
+    student.name.toLocaleLowerCase('ru').includes(nameQuery.value),
+  ),
+)
 const selected = ref([])
 const pagination = ref({ sortBy: 'grade', descending: true, page: 1, rowsPerPage: 5 })
+watch(nameQuery, () => {
+  pagination.value.page = 1
+})
 const editorOpen = ref(false)
 const draft = ref({})
 const required = (value) => Boolean(value?.trim()) || 'Заполните поле.'

@@ -1,19 +1,14 @@
 <template>
-  <div class="fullscreen bg-primary text-white text-center q-pa-md flex flex-center">
-    <div>
-      <div style="font-size: 30vh">404</div>
-
-      <h1 class="text-h5 q-my-md">Страница не найдена</h1>
-
-      <q-btn
-        class="q-mt-xl"
-        color="white"
-        text-color="primary"
-        unelevated
-        to="/"
-        label="На главную"
-        no-caps
-      />
-    </div>
-  </div>
+  <q-page class="lesson-page lesson-page--narrow">
+    <h1 class="lesson-title">Страница не найдена</h1>
+    <p class="lesson-muted text-body1">Проверьте адрес или вернитесь на главную.</p>
+    <q-btn
+      :to="{ name: 'home' }"
+      class="lesson-button"
+      color="primary"
+      unelevated
+      label="На главную"
+      no-caps
+    />
+  </q-page>
 </template>

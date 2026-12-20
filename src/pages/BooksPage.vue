@@ -125,7 +125,7 @@
 <script setup>
 import { ref } from 'vue'
 import { uid, useQuasar } from 'quasar'
-import { useLocalStorage } from '@/composables/useLocalStorage.js'
+import { useLocalStorage } from '../composables/useLocalStorage.js'
 
 const $q = useQuasar()
 const initialBooks = [
