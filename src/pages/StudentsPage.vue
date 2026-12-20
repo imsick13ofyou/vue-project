@@ -1,10 +1,9 @@
 <template>
   <q-page class="lesson-page">
     <h1 class="lesson-title">Студенты</h1>
-    <q-banner v-if="storageError" class="lesson-surface text-negative q-mb-md" role="status">
-      Не удалось прочитать или сохранить список в браузере.
-    </q-banner>
+    <StudentsLoadState v-if="loading || loadError || !loaded" />
     <q-table
+      v-else
       v-model:pagination="pagination"
       v-model:selected="selected"
       class="lesson-surface catalog-table"
@@ -12,12 +11,22 @@
       row-key="id"
       :rows="filteredStudents"
       :columns="columns"
+      :loading="saving && !editorOpen"
+      loading-label="Выполняется запрос…"
       :rows-per-page-options="[5, 10, 0]"
       selection="multiple"
       :no-data-label="
         students.length ? 'Студенты не найдены. Измените запрос.' : 'Список студентов пуст.'
       "
     >
+      <template #loading>
+        <q-inner-loading
+          :showing="saving && !editorOpen"
+          color="primary"
+          label="Выполняется запрос…"
+          role="status"
+        />
+      </template>
       <template #top>
         <q-input
           v-model="search"
@@ -38,6 +47,7 @@
             class="lesson-button"
             :label="`Удалить выбранных (${selected.length})`"
             @click="confirmDelete(selected)"
+            :disable="saving"
           />
           <q-btn
             unelevated
@@ -47,6 +57,7 @@
             class="lesson-button"
             label="Добавить студента"
             @click="openEditor()"
+            :disable="saving"
           />
         </div>
       </template>
@@ -83,6 +94,7 @@
             title="Изменить оценку"
             :aria-label="`Изменить оценку: ${cell.row.name}`"
             @click="changeGrade(cell.row)"
+            :disable="saving"
           />
           <q-btn
             flat
@@ -93,6 +105,7 @@
             title="Редактировать"
             :aria-label="`Редактировать: ${cell.row.name}`"
             @click="openEditor(cell.row)"
+            :disable="saving"
           />
           <q-btn
             flat
@@ -103,6 +116,7 @@
             title="Удалить"
             :aria-label="`Удалить: ${cell.row.name}`"
             @click="confirmDelete([cell.row])"
+            :disable="saving"
           />
         </q-td>
       </template>
@@ -110,6 +124,7 @@
 
     <q-dialog
       v-model="editorOpen"
+      :persistent="saving"
       aria-labelledby="student-dialog-title"
       transition-show="fade"
       transition-hide="fade"
@@ -130,6 +145,7 @@
               label="Имя и фамилия"
               aria-required="true"
               :rules="[required]"
+              :disable="saving"
             />
             <q-input
               v-model="draft.group"
@@ -137,6 +153,7 @@
               label="Группа"
               aria-required="true"
               :rules="[required]"
+              :disable="saving"
             />
             <q-input
               v-model="draft.grade"
@@ -145,7 +162,10 @@
               inputmode="decimal"
               aria-required="true"
               :rules="[gradeRule]"
+              :disable="saving"
             />
+            <q-banner v-if="saveError" class="text-negative" role="alert">{{ saveError }}</q-banner>
+            <p v-if="saving" class="lesson-muted q-mb-none" role="status">Сохранение данных…</p>
           </q-card-section>
           <q-card-actions align="right" class="q-px-md q-pb-md">
             <q-btn
@@ -155,6 +175,7 @@
               color="primary"
               class="lesson-button"
               label="Отмена"
+              :disable="saving"
             />
             <q-btn
               type="submit"
@@ -163,6 +184,7 @@
               color="primary"
               class="lesson-button"
               label="Сохранить"
+              :loading="saving"
             />
           </q-card-actions>
         </q-form>
@@ -175,9 +197,12 @@
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { date, uid, useQuasar } from 'quasar'
+import StudentsLoadState from '../components/StudentsLoadState.vue'
 import { passingGrade, studentStatus, useStudentsStore } from '../stores/students.js'
 
-const { students, storageError } = storeToRefs(useStudentsStore())
+const store = useStudentsStore()
+const { students, loading, loaded, loadError, saving } = storeToRefs(store)
+store.loadStudents()
 const $q = useQuasar()
 const gradeError = 'Введите число от 0 до 100.'
 const columns = [
@@ -228,6 +253,7 @@ watch(nameQuery, () => {
 })
 const editorOpen = ref(false)
 const draft = ref({})
+const saveError = ref('')
 const required = (value) => Boolean(value?.trim()) || 'Заполните поле.'
 const gradeRule = (value) => readGrade(value) !== null || gradeError
 
@@ -239,59 +265,82 @@ function readGrade(value) {
 }
 
 function openEditor(student) {
+  saveError.value = ''
   draft.value = student ? { ...student } : { name: '', group: '', grade: '' }
   editorOpen.value = true
 }
 
-function saveStudent() {
+async function saveStudent() {
+  if (saving.value) return
+  saveError.value = ''
   const { id, name, group, grade } = draft.value
   const details = { name: name.trim(), group: group.trim(), grade: readGrade(grade) }
-  if (id) {
-    Object.assign(
-      students.value.find((student) => student.id === id),
-      details,
-    )
-  } else {
-    students.value.push({ ...details, id: uid(), added: date.formatDate(new Date(), 'YYYY-MM-DD') })
+  try {
+    if (id) {
+      await store.updateStudent(id, details)
+    } else {
+      await store.createStudent({
+        ...details,
+        id: uid(),
+        added: date.formatDate(new Date(), 'YYYY-MM-DD'),
+      })
+    }
+    editorOpen.value = false
+    $q.notify({
+      type: 'positive',
+      message: id ? 'Данные студента обновлены.' : 'Студент добавлен.',
+    })
+  } catch {
+    saveError.value = 'Не удалось сохранить данные. Повторите попытку.'
   }
-  editorOpen.value = false
-  $q.notify({ type: 'positive', message: id ? 'Данные студента обновлены.' : 'Студент добавлен.' })
 }
 
-function changeGrade(student) {
+function changeGrade(student, input = String(student.grade)) {
   $q.dialog({
     title: 'Изменить оценку',
     message: `${student.name}. Введите число от 0 до 100.`,
     prompt: {
-      model: String(student.grade),
+      model: input,
       type: 'text',
       inputmode: 'decimal',
       'aria-label': 'Оценка',
     },
     cancel: { label: 'Отмена', flat: true, noCaps: true },
     ok: { label: 'Сохранить', noCaps: true },
-  }).onOk((value) => {
+  }).onOk(async (value) => {
     const grade = readGrade(value)
     if (grade === null) {
       $q.notify({ type: 'negative', message: gradeError })
       return
     }
-    student.grade = grade
-    $q.notify({ type: 'positive', message: 'Оценка обновлена.' })
+    try {
+      await store.updateStudent(student.id, { grade })
+      $q.notify({ type: 'positive', message: 'Оценка обновлена.' })
+    } catch {
+      $q.notify({ type: 'negative', message: 'Не удалось сохранить оценку. Повторите попытку.' })
+      changeGrade(student, value)
+    }
   })
 }
 
 function confirmDelete(rows) {
-  const ids = new Set(rows.map((row) => row.id))
+  const ids = rows.map((row) => row.id)
   $q.dialog({
     title: rows.length === 1 ? 'Удалить студента?' : 'Удалить выбранных студентов?',
     message: rows.length === 1 ? rows[0].name : `Выбрано записей: ${rows.length}.`,
     cancel: { label: 'Отмена', flat: true, noCaps: true },
     ok: { label: 'Удалить', color: 'negative', noCaps: true },
-  }).onOk(() => {
-    students.value = students.value.filter((student) => !ids.has(student.id))
-    selected.value = selected.value.filter((student) => !ids.has(student.id))
-    $q.notify({ type: 'positive', message: 'Выбранные записи удалены.' })
+  }).onOk(async () => {
+    try {
+      await store.deleteStudents(ids)
+      $q.notify({ type: 'positive', message: 'Выбранные записи удалены.' })
+    } catch {
+      $q.notify({ type: 'negative', message: 'Не удалось завершить удаление. Повторите попытку.' })
+    } finally {
+      selected.value = selected.value.filter((student) =>
+        students.value.some(({ id }) => id === student.id),
+      )
+    }
   })
 }
 </script>

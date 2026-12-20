@@ -188,6 +188,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .q-inner-loading .q-spinner,
+  .lesson-button .q-spinner {
+    visibility: hidden;
+  }
+
   .q-body--layout-animate :is(.q-drawer, .q-layout__section--marginal, .q-page-container),
   .q-layout :is(.q-drawer__backdrop, .q-toggle__thumb, .q-toggle__track, .q-ripple__inner) {
     transition-duration: 0s !important;

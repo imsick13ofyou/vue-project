@@ -1,8 +1,15 @@
 <template>
   <q-page class="lesson-page lesson-page--narrow">
-    <h1 class="lesson-title">{{ student?.name ?? 'Студент не найден' }}</h1>
+    <h1 class="lesson-title">
+      {{
+        loading || loadError || !loaded
+          ? 'Карточка студента'
+          : (student?.name ?? 'Студент не найден')
+      }}
+    </h1>
 
-    <template v-if="student">
+    <StudentsLoadState v-if="loading || loadError || !loaded" />
+    <template v-else-if="student">
       <q-card flat class="lesson-surface">
         <q-card-section class="q-pa-lg">
           <dl class="student-details q-ma-none" aria-live="polite" aria-atomic="true">
@@ -27,8 +34,12 @@
             class="lesson-button q-mt-lg"
             label="Повысить оценку на 5"
             :disable="student.grade >= 100"
-            @click="studentsStore.increaseGrade(student.id)"
+            :loading="saving"
+            @click="increaseGrade"
           />
+          <p v-if="saving" class="lesson-muted q-mt-sm q-mb-none" role="status">
+            Сохранение изменений…
+          </p>
         </q-card-section>
       </q-card>
 
@@ -76,10 +87,14 @@
 import { computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
+import { useQuasar } from 'quasar'
+import StudentsLoadState from '../components/StudentsLoadState.vue'
 import { passingGrade, studentStatus, useStudentsStore } from '../stores/students.js'
 
 const studentsStore = useStudentsStore()
-const { students } = storeToRefs(studentsStore)
+const { students, loading, loaded, loadError, saving } = storeToRefs(studentsStore)
+const $q = useQuasar()
+studentsStore.loadStudents()
 const route = useRoute()
 const router = useRouter()
 const studentId = computed(() => route.params.id)
@@ -92,10 +107,24 @@ function studentLocation({ id }) {
   return { name: 'student', params: { id } }
 }
 
+async function increaseGrade() {
+  try {
+    await studentsStore.increaseGrade(student.value.id)
+  } catch {
+    $q.notify({ type: 'negative', message: 'Не удалось изменить оценку. Повторите попытку.' })
+  }
+}
+
 watch(
-  [() => route.fullPath, student],
+  [() => route.fullPath, student, loading, loaded, loadError],
   ([, currentStudent], _, onCleanup) => {
-    if (route.name === 'student' && !currentStudent) {
+    if (
+      route.name === 'student' &&
+      loaded.value &&
+      !loading.value &&
+      !loadError.value &&
+      !currentStudent
+    ) {
       const redirectTimer = setTimeout(() => router.push('/students'), 3000)
       onCleanup(() => clearTimeout(redirectTimer))
     }

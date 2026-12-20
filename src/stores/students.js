@@ -1,43 +1,15 @@
-import { defineStore } from 'pinia'
-import { computed } from 'vue'
-import { useLocalStorage } from '../composables/useLocalStorage.js'
+﻿import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import * as api from '../api/students.js'
 
 export const passingGrade = 60
 
 export const useStudentsStore = defineStore('students', () => {
-  const initialStudents = [
-    ['Анна Волкова', 'ВИ-24', 94, '2026-09-02'],
-    ['Илья Орлов', 'ИТ-24', 78, '2026-09-03'],
-    ['Софья Миронова', 'ВИ-24', 88, '2026-09-03'],
-    ['Михаил Петров', 'ИТ-24', 57, '2026-09-04'],
-    ['Дарья Белова', 'ПИ-24', 100, '2026-09-04'],
-    ['Кирилл Соколов', 'ПИ-24', 66, '2026-09-05'],
-    ['Мария Кузнецова', 'ВИ-24', 60, '2026-09-06'],
-    ['Артём Фомин', 'ИТ-24', 49, '2026-09-07'],
-  ].map(([name, group, grade, added], index) => ({
-    id: String(index + 1),
-    name,
-    group,
-    grade,
-    added,
-  }))
-
-  const { state: students, storageError } = useLocalStorage(
-    'vue-session-5-students',
-    initialStudents,
-    (value) =>
-      Array.isArray(value) &&
-      value.every(
-        (row) =>
-          typeof row?.id === 'string' &&
-          typeof row.name === 'string' &&
-          typeof row.group === 'string' &&
-          typeof row.grade === 'number' &&
-          row.grade >= 0 &&
-          row.grade <= 100 &&
-          typeof row.added === 'string',
-      ),
-  )
+  const students = ref([])
+  const loading = ref(false)
+  const loaded = ref(false)
+  const loadError = ref('')
+  const saving = ref(false)
 
   const failedCount = computed(
     () => students.value.filter((student) => student.grade < passingGrade).length,
@@ -49,12 +21,74 @@ export const useStudentsStore = defineStore('students', () => {
     ),
   )
 
-  function increaseGrade(id) {
-    const student = students.value.find((student) => student.id === id)
-    if (student) student.grade = Math.min(100, student.grade + 5)
+  async function loadStudents() {
+    if (loading.value || saving.value) return
+    loading.value = true
+    loadError.value = ''
+    try {
+      students.value = await api.getStudents()
+      loaded.value = true
+    } catch {
+      loadError.value = 'Не удалось загрузить список студентов. Проверьте подключение к API.'
+    } finally {
+      loading.value = false
+    }
   }
 
-  return { students, storageError, failedCount, bestStudent, increaseGrade }
+  async function mutate(action) {
+    if (loading.value || saving.value) throw new Error('Запрос уже выполняется')
+    saving.value = true
+    try {
+      await action()
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function createStudent(student) {
+    await mutate(async () => {
+      students.value.push(await api.createStudent(student))
+    })
+  }
+
+  async function updateStudent(id, changes) {
+    await mutate(async () => {
+      const updated = await api.patchStudent(id, changes)
+      const student = students.value.find((student) => student.id === id)
+      if (student) Object.assign(student, updated)
+    })
+  }
+
+  async function deleteStudents(ids) {
+    await mutate(async () => {
+      for (const id of ids) {
+        await api.deleteStudent(id)
+        students.value = students.value.filter((student) => student.id !== id)
+      }
+    })
+  }
+
+  async function increaseGrade(id) {
+    const student = students.value.find((student) => student.id === id)
+    if (student && student.grade < 100) {
+      await updateStudent(id, { grade: Math.min(100, student.grade + 5) })
+    }
+  }
+
+  return {
+    students,
+    loading,
+    loaded,
+    loadError,
+    saving,
+    failedCount,
+    bestStudent,
+    loadStudents,
+    createStudent,
+    updateStudent,
+    deleteStudents,
+    increaseGrade,
+  }
 })
 
 export function studentStatus(grade) {
