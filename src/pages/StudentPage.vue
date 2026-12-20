@@ -5,7 +5,7 @@
     <template v-if="student">
       <q-card flat class="lesson-surface">
         <q-card-section class="q-pa-lg">
-          <dl class="student-details q-ma-none">
+          <dl class="student-details q-ma-none" aria-live="polite" aria-atomic="true">
             <div>
               <dt class="lesson-muted">Оценка</dt>
               <dd class="student-grade">{{ student.grade }}</dd>
@@ -20,6 +20,15 @@
               </dd>
             </div>
           </dl>
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            class="lesson-button q-mt-lg"
+            label="Повысить оценку на 5"
+            :disable="student.grade >= 100"
+            @click="studentsStore.increaseGrade(student.id)"
+          />
         </q-card-section>
       </q-card>
 
@@ -65,9 +74,12 @@
 
 <script setup>
 import { computed, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
-import { passingGrade, students, studentStatus } from '../composables/studentDirectory.js'
+import { passingGrade, studentStatus, useStudentsStore } from '../stores/students.js'
 
+const studentsStore = useStudentsStore()
+const { students } = storeToRefs(studentsStore)
 const route = useRoute()
 const router = useRouter()
 const studentId = computed(() => route.params.id)

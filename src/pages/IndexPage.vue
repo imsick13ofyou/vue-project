@@ -1,6 +1,22 @@
 <template>
   <q-page class="lesson-page">
     <h1 class="lesson-title">Главная</h1>
+    <dl
+      class="lesson-surface student-stats q-pa-lg q-mt-none q-mb-lg"
+      aria-label="Статистика студентов"
+    >
+      <div>
+        <dt class="lesson-muted">Не сдали</dt>
+        <dd class="failed-count text-negative">{{ failedCount }}</dd>
+      </div>
+      <div>
+        <dt class="lesson-muted">Лучший студент</dt>
+        <dd v-if="bestStudent" class="best-student">
+          {{ bestStudent.name }} <q-badge class="lesson-badge">{{ bestStudent.grade }}</q-badge>
+        </dd>
+        <dd v-else class="lesson-muted">Нет студентов</dd>
+      </div>
+    </dl>
     <h2 class="lesson-card-title q-mb-md">Список студентов</h2>
     <q-banner v-if="!students.length" class="lesson-surface">Список студентов пуст.</q-banner>
     <q-list v-else separator class="lesson-surface">
@@ -20,10 +36,32 @@
 </template>
 
 <script setup>
-import { students } from '../composables/studentDirectory.js'
+import { storeToRefs } from 'pinia'
+import { useStudentsStore } from '../stores/students.js'
+
+const { students, failedCount, bestStudent } = storeToRefs(useStudentsStore())
 </script>
 
 <style scoped>
+.student-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 40px;
+  overflow-wrap: anywhere;
+}
+.student-stats dd {
+  margin: 4px 0 0;
+  font-weight: 650;
+}
+.failed-count {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.best-student {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
 .student-link {
   overflow-wrap: anywhere;
 }

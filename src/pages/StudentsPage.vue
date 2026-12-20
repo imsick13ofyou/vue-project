@@ -173,14 +173,11 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { date, uid, useQuasar } from 'quasar'
-import {
-  passingGrade,
-  students,
-  storageError,
-  studentStatus,
-} from '../composables/studentDirectory.js'
+import { passingGrade, studentStatus, useStudentsStore } from '../stores/students.js'
 
+const { students, storageError } = storeToRefs(useStudentsStore())
 const $q = useQuasar()
 const gradeError = 'Введите число от 0 до 100.'
 const columns = [
