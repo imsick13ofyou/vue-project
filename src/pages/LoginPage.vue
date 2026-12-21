@@ -9,7 +9,7 @@
         color="primary"
         class="lesson-button"
         label="На главную"
-        :to="{ name: 'home' }"
+        :to="postLoginTarget"
       />
     </div>
     <q-form v-else greedy class="lesson-surface q-pa-lg" @submit="submit">
@@ -74,13 +74,25 @@ const timer = setInterval(() => {
 const remaining = computed(() =>
   Math.max(0, Math.ceil((auth.attempts.lockedUntil - now.value) / 1000)),
 )
+const postLoginTarget = computed(() => {
+  const redirect = route.query.redirect
+  if (
+    typeof redirect === 'string' &&
+    redirect.startsWith('/') &&
+    !redirect.startsWith('//') &&
+    router.resolve(redirect).meta.requiresAuth
+  ) {
+    return redirect
+  }
+  return { name: 'home' }
+})
 onUnmounted(() => clearInterval(timer))
 
 async function submit() {
   if (remaining.value || auth.loading) return
   if (await auth.login(username.value, password.value)) {
     password.value = ''
-    if (route.name === 'login') await router.replace({ name: 'home' })
+    if (route.name === 'login') await router.replace(postLoginTarget.value)
   }
 }
 </script>

@@ -1,4 +1,6 @@
-const url = 'http://127.0.0.1:3000/students'
+import { API_URL } from './config.js'
+
+const url = `${API_URL}/students`
 
 async function request(path = '', method = 'GET', body) {
   const response = await fetch(url + path, {

@@ -3,7 +3,7 @@
 
 import { defineConfig } from '#q-app/wrappers'
 
-export default defineConfig((/* ctx */) => {
+export default defineConfig((ctx) => {
   return {
     // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
     // preFetch: true,
@@ -42,10 +42,11 @@ export default defineConfig((/* ctx */) => {
       // https://v2.quasar.dev/quasar-cli-vite/page-routing-with-vue-router#filename-based-routing
       // filenameBasedRouting: true,
 
-      vueRouterMode: 'history', // available values: 'hash', 'history'
+      vueRouterMode: 'hash',
+      publicPath: ctx.prod ? '/vue-project/' : '/',
+      env: process.env.API_URL ? { API_URL: process.env.API_URL } : {},
       // vueRouterBase,
 
-      // publicPath: '/',
       // define: {},
       // defineEnv: {}
       // ignorePublicFolder: true,

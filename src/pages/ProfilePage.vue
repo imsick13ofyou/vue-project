@@ -4,7 +4,7 @@
     <q-card flat bordered class="lesson-surface">
       <q-card-section class="q-pa-lg">
         <h2 class="lesson-card-title">Иванов Станислав</h2>
-        <p class="lesson-muted q-mb-md">Разработчица интерфейсов</p>
+        <p class="lesson-muted q-mb-md">Разработчик интерфейсов</p>
         <div class="row q-gutter-sm">
           <q-badge v-for="skill in skills" :key="skill" class="lesson-badge" :label="skill" />
         </div>

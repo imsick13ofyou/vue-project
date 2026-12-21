@@ -36,7 +36,9 @@ export default defineRouter(({ store }) => {
   })
 
   Router.beforeEach((to) => {
-    if (to.meta.requiresAuth && !useAuthStore(store).user) return { name: 'login' }
+    if (to.meta.requiresAuth && !useAuthStore(store).user) {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
   })
 
   return Router

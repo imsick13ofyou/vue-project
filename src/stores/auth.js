@@ -38,7 +38,8 @@ export const useAuthStore = defineStore('auth', () => {
       attempts.value = { count: 0, lockedUntil: 0 }
       return true
     } catch {
-      error.value = 'Не удалось выполнить вход. Проверьте подключение к API и повторите попытку.'
+      error.value =
+        'Не удалось выполнить вход. Проверьте подключение к API (npm run api) и повторите попытку.'
       return false
     } finally {
       loading.value = false

@@ -29,7 +29,8 @@ export const useStudentsStore = defineStore('students', () => {
       students.value = await api.getStudents()
       loaded.value = true
     } catch {
-      loadError.value = 'Не удалось загрузить список студентов. Проверьте подключение к API.'
+      loadError.value =
+        'Не удалось загрузить список студентов. Проверьте подключение к API (npm run api) и повторите попытку.'
     } finally {
       loading.value = false
     }
