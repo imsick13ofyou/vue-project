@@ -7,6 +7,45 @@
   --control-border: #83958a;
   --green: #{$primary};
   --green-light: #{$secondary};
+  --header: #e4f2e9;
+}
+
+body.body--dark {
+  color-scheme: dark;
+  --background: #15211c;
+  --surface: #23342e;
+  --text: #edf6f0;
+  --muted: #b6c8bd;
+  --border: #43584c;
+  --control-border: #8ca397;
+  --green: #a0dbb7;
+  --green-light: #304b3b;
+  --header: #293d32;
+  --q-dark: var(--surface);
+  --q-dark-page: var(--background);
+  --q-primary: var(--green);
+  --q-positive: var(--green);
+  --q-negative: #ffaaaa;
+  color: var(--text);
+  background: var(--background);
+}
+
+.body--dark :is(.bg-primary, .bg-positive) {
+  background: #{$primary} !important;
+  color: #fff !important;
+}
+
+.body--dark .bg-negative {
+  background: #{$negative} !important;
+  color: #fff !important;
+}
+
+.body--dark .q-stepper__tab:not(.q-stepper__tab--active):not(.q-stepper__tab--done) {
+  color: var(--muted);
+}
+
+.body--dark .catalog-table .q-table__bottom .q-btn {
+  color: var(--text) !important;
 }
 
 body {
@@ -15,7 +54,7 @@ body {
 }
 
 .lesson-header {
-  background: #e4f2e9;
+  background: var(--header);
   color: var(--text);
   border-color: var(--border);
 }
@@ -130,6 +169,11 @@ body {
   gap: 12px;
 }
 
+.catalog-table .student-cards {
+  padding: 8px;
+  background: var(--background);
+}
+
 .catalog-search {
   flex: 1 1 14rem;
   max-width: 24rem;
@@ -151,6 +195,11 @@ body {
 
 .catalog-table .q-table tbody td {
   font-size: 0.875rem;
+}
+
+.catalog-table .q-table td .student-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
 }
 
 .catalog-table .q-table .catalog-text-cell {

@@ -15,6 +15,32 @@
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
         <q-toolbar-title class="text-weight-bold">Управление студентами</q-toolbar-title>
+        <q-btn-dropdown
+          flat
+          no-caps
+          color="primary"
+          icon="brightness_6"
+          :label="$q.screen.xs ? undefined : 'Тема'"
+          :aria-label="`Тема оформления: ${themeOptions.find((option) => option.value === theme).label}`"
+        >
+          <q-list>
+            <q-item
+              v-for="option in themeOptions"
+              :key="option.value"
+              clickable
+              v-close-popup
+              :active="theme === option.value"
+              :aria-current="theme === option.value ? 'true' : undefined"
+              active-class="lesson-nav-active"
+              @click="theme = option.value"
+            >
+              <q-item-section>{{ option.label }}</q-item-section>
+              <q-item-section side
+                ><q-icon v-if="theme === option.value" name="check"
+              /></q-item-section>
+            </q-item>
+          </q-list>
+        </q-btn-dropdown>
         <div
           v-if="auth.user || route.name !== 'login'"
           class="header-auth row items-center no-wrap q-gutter-xs"
@@ -62,8 +88,10 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useQuasar } from 'quasar'
 import EssentialLink from '../components/EssentialLink.vue'
 import { useAuthStore } from '../stores/auth.js'
+import { useLocalStorage } from '../composables/useLocalStorage.js'
 
 const links = [
   { label: 'Главная', icon: 'home', to: '/' },
@@ -79,6 +107,18 @@ const links = [
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const $q = useQuasar()
+const themeOptions = [
+  { label: 'Светлая', value: 'light' },
+  { label: 'Тёмная', value: 'dark' },
+  { label: 'Системная', value: 'auto' },
+]
+const { state: theme } = useLocalStorage('vue-session-10-theme', 'light', (value) =>
+  themeOptions.some((option) => option.value === value),
+)
+watch(theme, (value) => $q.dark.set(value === 'auto' ? 'auto' : value === 'dark'), {
+  immediate: true,
+})
 const leftDrawerOpen = ref(false)
 const mainContent = ref(null)
 
