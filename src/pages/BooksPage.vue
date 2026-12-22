@@ -1,8 +1,9 @@
 <template>
   <q-page class="lesson-page">
     <h1 class="lesson-title">Каталог книг</h1>
-    <q-banner v-if="storageError" class="lesson-surface text-negative q-mb-md" role="status">
-      Не удалось прочитать или сохранить каталог в браузере.
+    <q-banner v-if="error" class="lesson-surface text-negative q-mb-md" role="status">
+      {{ error }}
+      <template #action><q-btn flat no-caps label="Повторить" @click="load" /></template>
     </q-banner>
     <q-table
       class="lesson-surface catalog-table"
@@ -10,19 +11,20 @@
       row-key="id"
       :rows="books"
       :columns="columns"
-      :filter="search?.trim() || ''"
-      :filter-method="filterBooks"
-      no-data-label="Каталог пуст. Добавьте первую книгу."
+      :loading="loading || saving"
+      :no-data-label="search ? 'Книги не найдены. Измените запрос.' : 'Каталог пуст. Добавьте первую книгу.'"
       no-results-label="Книги не найдены. Измените запрос."
     >
       <template #top>
         <q-input
           v-model="search"
+          :debounce="300"
           class="catalog-search"
           dense
           outlined
           clearable
           label="Поиск по названию и жанру"
+          maxlength="255"
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
@@ -34,12 +36,15 @@
           class="lesson-button"
           label="Добавить книгу"
           @click="openEditor"
+          :disable="saving"
         />
       </template>
       <template #body-cell-read="cell">
         <q-td :props="cell">
           <q-checkbox
-            v-model="cell.row.read"
+            :model-value="cell.row.read"
+            :disable="saving || loading"
+            @update:model-value="toggleRead(cell.row, $event)"
             color="primary"
             :aria-label="`Прочитана: ${cell.row.title}`"
           />
@@ -56,6 +61,7 @@
             title="Удалить"
             :aria-label="`Удалить: ${cell.row.title}`"
             @click="confirmDelete(cell.row)"
+            :disable="saving || loading"
           />
         </q-td>
       </template>
@@ -63,6 +69,7 @@
 
     <q-dialog
       v-model="editorOpen"
+      :persistent="saving"
       aria-labelledby="book-dialog-title"
       transition-show="fade"
       transition-hide="fade"
@@ -106,6 +113,7 @@
               color="primary"
               class="lesson-button"
               label="Отмена"
+              :disable="saving"
             />
             <q-btn
               type="submit"
@@ -114,6 +122,7 @@
               color="primary"
               class="lesson-button"
               label="Добавить"
+              :loading="saving"
             />
           </q-card-actions>
         </q-form>
@@ -123,31 +132,19 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { uid, useQuasar } from 'quasar'
-import { useLocalStorage } from '../composables/useLocalStorage.js'
+import { ref, watch, onUnmounted } from 'vue'
+import { useQuasar } from 'quasar'
+import { getBooks, createBook, updateBook, deleteBook } from '../api/catalog.js'
 
 const $q = useQuasar()
-const initialBooks = [
-  { id: '1', title: 'Маленький принц', genre: 'Сказка', pages: 96, read: true },
-  { id: '2', title: 'Пикник на обочине', genre: 'Фантастика', pages: 192, read: false },
-  { id: '3', title: 'Записки охотника', genre: 'Рассказы', pages: 288, read: false },
-]
-const { state: books, storageError } = useLocalStorage(
-  'vue-session-5-books',
-  initialBooks,
-  (value) =>
-    Array.isArray(value) &&
-    value.every(
-      (row) =>
-        typeof row?.id === 'string' &&
-        typeof row.title === 'string' &&
-        typeof row.genre === 'string' &&
-        Number.isSafeInteger(row.pages) &&
-        row.pages > 0 &&
-        typeof row.read === 'boolean',
-    ),
-)
+const books = ref([])
+const search = ref('')
+const loading = ref(false)
+const saving = ref(false)
+const error = ref('')
+const editorOpen = ref(false)
+const draft = ref({})
+let revision = 0
 const columns = [
   { name: 'title', label: 'Название', field: 'title', align: 'left', classes: 'catalog-text-cell' },
   { name: 'genre', label: 'Жанр', field: 'genre', align: 'left', classes: 'catalog-text-cell' },
@@ -155,20 +152,39 @@ const columns = [
   { name: 'read', label: 'Прочитана', field: 'read', align: 'center' },
   { name: 'actions', label: 'Действия', field: 'id', align: 'center' },
 ]
-const search = ref('')
-const editorOpen = ref(false)
-const draft = ref({})
-const required = (value) => Boolean(value?.trim()) || 'Заполните поле.'
+const required = (value) => (Boolean(value?.trim()) && value.trim().length <= 255) || 'Введите от 1 до 255 символов.'
 const pageRule = (value) =>
-  (/^\d+$/.test(value?.trim()) && Number.isSafeInteger(Number(value)) && Number(value) > 0) ||
-  'Введите целое число больше нуля.'
+  (Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 2147483647) ||
+  'Введите целое число от 1 до 2147483647.'
 
-function filterBooks(rows, terms) {
-  const query = terms.toLowerCase()
-  return rows.filter(
-    ({ title, genre }) =>
-      title.toLowerCase().includes(query) || genre.toLowerCase().includes(query),
-  )
+async function load() {
+  const current = ++revision
+  loading.value = true
+  error.value = ''
+  try {
+    const rows = await getBooks(search.value?.trim() || '')
+    if (revision === current) books.value = rows
+  } catch (err) {
+    if (revision === current) error.value = err.message
+  } finally {
+    if (revision === current) loading.value = false
+  }
+}
+watch(search, load, { immediate: true })
+onUnmounted(() => { revision++ })
+
+async function mutate(action, message) {
+  if (saving.value) return false
+  saving.value = true
+  try {
+    await action()
+    await load()
+    $q.notify({ type: 'positive', message })
+    return true
+  } catch (err) {
+    $q.notify({ type: 'negative', message: err.message })
+    return false
+  } finally { saving.value = false }
 }
 
 function openEditor() {
@@ -176,17 +192,13 @@ function openEditor() {
   editorOpen.value = true
 }
 
-function addBook() {
+async function addBook() {
   const { title, genre, pages } = draft.value
-  books.value.push({
-    id: uid(),
-    title: title.trim(),
-    genre: genre.trim(),
-    pages: Number(pages),
-    read: false,
-  })
-  editorOpen.value = false
-  $q.notify({ type: 'positive', message: 'Книга добавлена.' })
+  if (await mutate(() => createBook({ title: title.trim(), genre: genre.trim(), pages: Number(pages), read: false }), 'Книга добавлена.')) editorOpen.value = false
+}
+
+function toggleRead(book, read) {
+  return mutate(() => updateBook(book.id, { read }), 'Статус обновлён.')
 }
 
 function confirmDelete(book) {
@@ -195,9 +207,6 @@ function confirmDelete(book) {
     message: book.title,
     cancel: { label: 'Отмена', flat: true, noCaps: true },
     ok: { label: 'Удалить', color: 'negative', noCaps: true },
-  }).onOk(() => {
-    books.value = books.value.filter((row) => row.id !== book.id)
-    $q.notify({ type: 'positive', message: 'Книга удалена.' })
-  })
+  }).onOk(() => mutate(() => deleteBook(book.id), 'Книга удалена.'))
 }
 </script>

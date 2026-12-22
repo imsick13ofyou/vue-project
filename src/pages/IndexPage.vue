@@ -7,6 +7,9 @@
         class="lesson-surface student-stats q-pa-lg q-mt-none q-mb-lg"
         aria-label="Статистика студентов"
       >
+        <div><dt class="lesson-muted">Всего студентов</dt><dd>{{ statistics?.total ?? 0 }}</dd></div>
+        <div><dt class="lesson-muted">Сдали</dt><dd>{{ statistics?.passed ?? 0 }}</dd></div>
+        <div><dt class="lesson-muted">Средний балл</dt><dd>{{ statistics?.averageGrade ?? '—' }}</dd></div>
         <div>
           <dt class="lesson-muted">Не сдали</dt>
           <dd class="failed-count text-negative">{{ failedCount }}</dd>
@@ -34,6 +37,7 @@
           <q-item-section side><q-icon name="chevron_right" color="primary" /></q-item-section>
         </q-item>
       </q-list>
+      <q-pagination v-if="total > query.limit" class="q-mt-md" :model-value="query.page" :max="Math.ceil(total / query.limit)" :max-pages="5" direction-links @update:model-value="page => store.loadStudents({ ...query, page })" />
     </template>
   </q-page>
 </template>
@@ -44,9 +48,9 @@ import StudentsLoadState from '../components/StudentsLoadState.vue'
 import { useStudentsStore } from '../stores/students.js'
 
 const store = useStudentsStore()
-const { students, failedCount, bestStudent, loading, loaded, loadError, saving } =
+const { students, failedCount, bestStudent, loading, loaded, loadError, saving, statistics, total, query } =
   storeToRefs(store)
-store.loadStudents()
+store.loadStudents({ search: '', sortBy: 'name', order: 'asc', page: 1, limit: 20 })
 </script>
 
 <style scoped>

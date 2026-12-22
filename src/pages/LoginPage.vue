@@ -2,7 +2,7 @@
   <q-page class="lesson-page lesson-page--narrow login-page">
     <h1 class="lesson-title">Вход</h1>
     <div v-if="auth.user" class="lesson-surface q-pa-lg">
-      <p>Вы вошли как {{ auth.user.name }}.</p>
+      <p>Вы вошли как {{ auth.user.name || auth.user.login }}.</p>
       <q-btn
         unelevated
         no-caps
@@ -52,7 +52,6 @@
         :loading="auth.loading"
         :disable="remaining > 0"
       />
-      <p class="lesson-muted q-mt-md q-mb-none">Учебная учётная запись: teacher / 12345.</p>
     </q-form>
   </q-page>
 </template>

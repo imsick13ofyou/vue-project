@@ -8,7 +8,11 @@
       }}
     </h1>
 
-    <StudentsLoadState v-if="loading || loadError || !loaded" />
+    <q-banner v-if="loading || !loaded" class="lesson-surface" role="status">Загрузка студента…</q-banner>
+    <q-banner v-else-if="loadError" class="lesson-surface text-negative" role="alert">
+      {{ loadError }}
+      <template #action><q-btn flat no-caps label="Повторить" @click="load" /></template>
+    </q-banner>
     <template v-else-if="student">
       <q-card flat class="lesson-surface">
         <q-card-section class="q-pa-lg">
@@ -22,7 +26,7 @@
               <dd>
                 <q-badge
                   :color="student.grade >= passingGrade ? 'positive' : 'negative'"
-                  :label="studentStatus(student.grade)"
+                  :label="student.performanceStatus"
                 />
               </dd>
             </div>
@@ -51,7 +55,7 @@
           class="lesson-button"
           icon="chevron_left"
           label="Предыдущий"
-          :disable="!previous"
+          :disable="!previous || saving"
           :to="previous && studentLocation(previous)"
         />
         <q-btn
@@ -61,7 +65,7 @@
           class="lesson-button"
           icon-right="chevron_right"
           label="Следующий"
-          :disable="!next"
+          :disable="!next || saving"
           :to="next && studentLocation(next)"
         />
       </nav>
@@ -84,53 +88,73 @@
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
-import { storeToRefs } from 'pinia'
+import { ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
-import StudentsLoadState from '../components/StudentsLoadState.vue'
-import { passingGrade, studentStatus, useStudentsStore } from '../stores/students.js'
+import { getStudent, getNeighbors } from '../api/students.js'
+import { passingGrade, useStudentsStore } from '../stores/students.js'
 
-const studentsStore = useStudentsStore()
-const { students, loading, loaded, loadError, saving } = storeToRefs(studentsStore)
-const $q = useQuasar()
-studentsStore.loadStudents()
+const store = useStudentsStore()
 const route = useRoute()
 const router = useRouter()
-const studentId = computed(() => route.params.id)
-const studentIndex = computed(() => students.value.findIndex(({ id }) => id === studentId.value))
-const student = computed(() => students.value[studentIndex.value])
-const previous = computed(() => student.value && students.value[studentIndex.value - 1])
-const next = computed(() => student.value && students.value[studentIndex.value + 1])
+const $q = useQuasar()
+const student = ref(null)
+const previous = ref(null)
+const next = ref(null)
+const loading = ref(false)
+const loaded = ref(false)
+const loadError = ref('')
+const saving = ref(false)
+let revision = 0
+let redirectTimer
 
-function studentLocation({ id }) {
+function studentLocation(id) {
   return { name: 'student', params: { id } }
 }
 
-async function increaseGrade() {
+async function load() {
+  const current = ++revision
+  clearTimeout(redirectTimer)
+  loading.value = true
+  loadError.value = ''
+  student.value = null
+  const { search, sortBy, order } = store.query
   try {
-    await studentsStore.increaseGrade(student.value.id)
-  } catch {
-    $q.notify({ type: 'negative', message: 'Не удалось изменить оценку. Повторите попытку.' })
+    const [row, neighbors] = await Promise.all([
+      getStudent(route.params.id), getNeighbors(route.params.id, { search, sortBy, order }).catch((err) => {
+        if (err.status === 404) return { previous: null, next: null }
+        throw err
+      }),
+    ])
+    if (revision !== current) return
+    student.value = row
+    previous.value = neighbors.previous
+    next.value = neighbors.next
+  } catch (err) {
+    if (revision !== current) return
+    if (err.status === 404 || err.status === 400) redirectTimer = setTimeout(() => router.push('/students'), 3000)
+    else loadError.value = err.message
+  } finally {
+    if (revision === current) { loading.value = false; loaded.value = true }
   }
 }
 
-watch(
-  [() => route.fullPath, student, loading, loaded, loadError],
-  ([, currentStudent], _, onCleanup) => {
-    if (
-      route.name === 'student' &&
-      loaded.value &&
-      !loading.value &&
-      !loadError.value &&
-      !currentStudent
-    ) {
-      const redirectTimer = setTimeout(() => router.push('/students'), 3000)
-      onCleanup(() => clearTimeout(redirectTimer))
-    }
-  },
-  { immediate: true },
-)
+async function increaseGrade() {
+  if (saving.value) return
+  saving.value = true
+  const id = student.value.id
+  try {
+    await store.increaseGrade(id)
+    if (route.params.id === id) await load()
+  } catch (err) {
+    $q.notify({ type: 'negative', message: err.message })
+  } finally {
+    saving.value = false
+  }
+}
+
+watch(() => route.params.id, (id) => { if (id) load() }, { immediate: true })
+onUnmounted(() => { revision++; clearTimeout(redirectTimer) })
 </script>
 
 <style scoped>

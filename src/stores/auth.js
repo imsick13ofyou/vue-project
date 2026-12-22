@@ -1,55 +1,79 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { useLocalStorage } from '../composables/useLocalStorage.js'
-import { authenticate } from '../api/auth.js'
+import { authenticate, getSession, endSession } from '../api/auth.js'
+import { invalidateSession } from '../api/client.js'
 
 export const useAuthStore = defineStore('auth', () => {
-  const { state: user } = useLocalStorage(
-    'vue-session-9-user',
-    null,
-    (value) => value === null || (typeof value?.id === 'string' && typeof value.name === 'string'),
-  )
-  const { state: attempts } = useLocalStorage(
-    'vue-session-9-attempts',
-    { count: 0, lockedUntil: 0 },
-    (value) => Number.isInteger(value?.count) && Number.isFinite(value.lockedUntil),
-  )
+  const user = ref(null)
+  const attempts = ref({ lockedUntil: 0 })
   const loading = ref(false)
   const error = ref('')
+  let initialized = false
+  let restoring
+
+  function clear() {
+    invalidateSession()
+    user.value = null
+  }
+
+  async function restore() {
+    if (initialized) return
+    if (!restoring) restoring = (async () => {
+      try {
+        user.value = (await getSession()).user
+        initialized = true
+      } catch (err) {
+        if (err.status === 401) initialized = true
+        else error.value = err.message
+      } finally {
+        restoring = null
+      }
+    })()
+    await restoring
+  }
 
   async function login(username, password) {
     if (loading.value || attempts.value.lockedUntil > Date.now()) return false
-    if (attempts.value.lockedUntil) attempts.value = { count: 0, lockedUntil: 0 }
-
+    if (attempts.value.lockedUntil) attempts.value = { lockedUntil: 0 }
     loading.value = true
     error.value = ''
     try {
-      const authenticated = await authenticate(username, password)
-      if (!authenticated) {
-        attempts.value.count += 1
-        if (attempts.value.count >= 3) {
-          attempts.value.lockedUntil = Date.now() + 10000
-        }
-        error.value = 'Неверный логин или пароль.'
-        return false
-      }
-
-      user.value = authenticated
-      attempts.value = { count: 0, lockedUntil: 0 }
+      const result = await authenticate(username, password)
+      invalidateSession()
+      user.value = result.user
+      initialized = true
+      attempts.value = { lockedUntil: 0 }
       return true
-    } catch {
-      error.value =
-        'Не удалось выполнить вход. Проверьте подключение к API (npm run api) и повторите попытку.'
+    } catch (err) {
+      if (err.status === 429) {
+        const seconds = Number(err.retryAfter)
+        const dateDelay = Date.parse(err.retryAfter) - Date.now()
+        const delay = err.retryAfter && Number.isFinite(seconds) ? seconds * 1000 : (dateDelay > 0 ? dateDelay : (err.detail === 'Login temporarily locked' ? 10000 : 60000))
+        attempts.value.lockedUntil = Date.now() + delay
+      }
+      error.value = err.status === 401 ? 'Неверный логин или пароль.' : err.message
       return false
     } finally {
       loading.value = false
     }
   }
 
-  function logout() {
-    user.value = null
-    error.value = ''
+  async function logout() {
+    if (loading.value) return false
+    loading.value = true
+    try {
+      await endSession()
+      clear()
+      error.value = ''
+      return true
+    } catch (err) {
+      if (err.status === 401) { clear(); return true }
+      error.value = err.message
+      return false
+    } finally {
+      loading.value = false
+    }
   }
 
-  return { user, attempts, loading, error, login, logout }
+  return { user, attempts, loading, error, restore, clear, login, logout }
 })

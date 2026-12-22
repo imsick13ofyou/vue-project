@@ -1,4 +1,4 @@
-﻿import { defineStore } from 'pinia'
+import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as api from '../api/students.js'
 
@@ -10,86 +10,65 @@ export const useStudentsStore = defineStore('students', () => {
   const loaded = ref(false)
   const loadError = ref('')
   const saving = ref(false)
+  const total = ref(0)
+  const statistics = ref(null)
+  const query = ref({ search: '', sortBy: 'grade', order: 'desc', page: 1, limit: 5 })
+  const failedCount = computed(() => statistics.value?.failed ?? 0)
+  const bestStudent = computed(() => statistics.value?.bestStudent ?? null)
+  let revision = 0
+  let generation = 0
 
-  const failedCount = computed(
-    () => students.value.filter((student) => student.grade < passingGrade).length,
-  )
-  const bestStudent = computed(() =>
-    students.value.reduce(
-      (best, student) => (!best || student.grade > best.grade ? student : best),
-      null,
-    ),
-  )
+  function reset() {
+    revision++
+    generation++
+    students.value = []
+    statistics.value = null
+    total.value = 0
+    loading.value = loaded.value = saving.value = false
+    loadError.value = ''
+    query.value = { search: '', sortBy: 'grade', order: 'desc', page: 1, limit: 5 }
+  }
 
-  async function loadStudents() {
-    if (loading.value || saving.value) return
+  async function loadStudents(params = query.value) {
+    query.value = { ...params }
+    const current = ++revision
     loading.value = true
     loadError.value = ''
     try {
-      students.value = await api.getStudents()
+      const [result, stats] = await Promise.all([api.getStudents(params), api.getStatistics()])
+      if (current !== revision) return
+      total.value = result.total
+      statistics.value = stats
+      const lastPage = Math.max(1, Math.ceil(result.total / params.limit))
+      if (params.page > lastPage) return await loadStudents({ ...params, page: lastPage })
+      students.value = result.items
       loaded.value = true
-    } catch {
-      loadError.value =
-        'Не удалось загрузить список студентов. Проверьте подключение к API (npm run api) и повторите попытку.'
+    } catch (err) {
+      if (current === revision) loadError.value = err.message
     } finally {
-      loading.value = false
+      if (current === revision) loading.value = false
     }
   }
 
   async function mutate(action) {
-    if (loading.value || saving.value) throw new Error('Запрос уже выполняется')
+    if (saving.value) throw new Error('Запрос уже выполняется.')
     saving.value = true
+    const current = generation
     try {
-      await action()
+      const result = await action()
+      if (current === generation) await loadStudents()
+      return result
     } finally {
-      saving.value = false
+      if (current === generation) saving.value = false
     }
   }
 
-  async function createStudent(student) {
-    await mutate(async () => {
-      students.value.push(await api.createStudent(student))
-    })
-  }
+  const createStudent = (student) => mutate(() => api.createStudent(student))
+  const updateStudent = (id, changes) => mutate(() => api.patchStudent(id, changes))
+  const deleteStudents = (ids) => mutate(() => ids.length === 1 ? api.deleteStudent(ids[0]) : api.bulkDelete(ids))
+  const increaseGrade = (id) => mutate(() => api.increaseGrade(id))
 
-  async function updateStudent(id, changes) {
-    await mutate(async () => {
-      const updated = await api.patchStudent(id, changes)
-      const student = students.value.find((student) => student.id === id)
-      if (student) Object.assign(student, updated)
-    })
-  }
-
-  async function deleteStudents(ids) {
-    await mutate(async () => {
-      for (const id of ids) {
-        await api.deleteStudent(id)
-        students.value = students.value.filter((student) => student.id !== id)
-      }
-    })
-  }
-
-  async function increaseGrade(id) {
-    const student = students.value.find((student) => student.id === id)
-    if (student && student.grade < 100) {
-      await updateStudent(id, { grade: Math.min(100, student.grade + 5) })
-    }
-  }
-
-  return {
-    students,
-    loading,
-    loaded,
-    loadError,
-    saving,
-    failedCount,
-    bestStudent,
-    loadStudents,
-    createStudent,
-    updateStudent,
-    deleteStudents,
-    increaseGrade,
-  }
+  return { students, loading, loaded, loadError, saving, total, statistics, query, failedCount, bestStudent, reset, loadStudents, createStudent, updateStudent, deleteStudents, increaseGrade }
 })
 
 export function studentStatus(grade) {

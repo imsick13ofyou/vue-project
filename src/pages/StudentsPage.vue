@@ -1,7 +1,7 @@
 <template>
   <q-page class="lesson-page">
     <h1 class="lesson-title">Студенты</h1>
-    <StudentsLoadState v-if="loading || loadError || !loaded" />
+    <StudentsLoadState v-if="loadError || !loaded" />
     <q-table
       v-else
       v-model:pagination="pagination"
@@ -9,21 +9,22 @@
       class="lesson-surface catalog-table"
       flat
       row-key="id"
-      :rows="filteredStudents"
+      :rows="students"
+      @request="onRequest"
       :columns="columns"
       :grid="$q.screen.lt.md"
       :card-container-class="$q.screen.xs ? 'student-list' : 'student-cards'"
-      :loading="saving && !editorOpen"
+      :loading="loading || (saving && !editorOpen)"
       loading-label="Выполняется запрос…"
-      :rows-per-page-options="[5, 10, 0]"
+      :rows-per-page-options="[5, 10, 20, 50, 100]"
       selection="multiple"
       :no-data-label="
-        students.length ? 'Студенты не найдены. Измените запрос.' : 'Список студентов пуст.'
+        search ? 'Студенты не найдены. Измените запрос.' : 'Список студентов пуст.'
       "
     >
       <template #loading>
         <q-inner-loading
-          :showing="saving && !editorOpen"
+          :showing="loading || (saving && !editorOpen)"
           color="primary"
           label="Выполняется запрос…"
           role="status"
@@ -32,17 +33,20 @@
       <template #top>
         <q-input
           v-model="search"
+          :debounce="300"
           class="catalog-search"
           dense
           outlined
           clearable
           label="Поиск по имени"
+          maxlength="255"
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
         <div v-if="$q.screen.lt.md" class="row items-center no-wrap mobile-sort">
           <q-select
-            v-model="pagination.sortBy"
+            :model-value="pagination.sortBy"
+            @update:model-value="value => onRequest({ pagination: { ...pagination, sortBy: value, page: 1 } })"
             dense
             outlined
             emit-value
@@ -60,7 +64,7 @@
             :aria-label="
               pagination.descending ? 'Сортировка по убыванию' : 'Сортировка по возрастанию'
             "
-            @click="pagination.descending = !pagination.descending"
+            @click="onRequest({ pagination: { ...pagination, descending: !pagination.descending, page: 1 } })"
           />
         </div>
         <div class="row q-gutter-sm">
@@ -131,7 +135,7 @@
               <q-badge class="lesson-badge">Оценка: {{ cell.row.grade }}</q-badge>
               <q-badge
                 :color="cell.row.grade >= passingGrade ? 'positive' : 'negative'"
-                :label="studentStatus(cell.row.grade)"
+                :label="cell.row.performanceStatus"
               />
             </div>
             <StudentRowActions
@@ -163,7 +167,7 @@
               <q-badge class="lesson-badge">Оценка: {{ cell.row.grade }}</q-badge>
               <q-badge
                 :color="cell.row.grade >= passingGrade ? 'positive' : 'negative'"
-                :label="studentStatus(cell.row.grade)"
+                :label="cell.row.performanceStatus"
               />
             </q-card-section>
             <q-separator />
@@ -250,7 +254,7 @@
                 stack-label
                 label="Дата окончания отпуска"
                 aria-required="true"
-                :rules="[(value) => Boolean(value) || 'Укажите дату окончания отпуска.']"
+                :rules="[leaveDateRule]"
                 :disable="saving"
               />
             </q-form>
@@ -322,16 +326,15 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { date, uid, useQuasar } from 'quasar'
+import { date, useQuasar } from 'quasar'
 import StudentsLoadState from '../components/StudentsLoadState.vue'
 import StudentRowActions from '../components/StudentRowActions.vue'
-import { passingGrade, studentStatus, useStudentsStore } from '../stores/students.js'
+import { passingGrade, useStudentsStore } from '../stores/students.js'
 
 const store = useStudentsStore()
-const { students, loading, loaded, loadError, saving } = storeToRefs(store)
-store.loadStudents()
+const { students, loading, loaded, loadError, saving, total, query } = storeToRefs(store)
 const $q = useQuasar()
 const gradeError = 'Введите число от 0 до 100.'
 const columns = [
@@ -355,7 +358,7 @@ const columns = [
   {
     name: 'status',
     label: 'Статус',
-    field: (row) => studentStatus(row.grade),
+    field: 'performanceStatus',
     align: 'left',
   },
   {
@@ -363,7 +366,7 @@ const columns = [
     label: 'Добавлен',
     field: 'added',
     align: 'left',
-    format: (value) => value.split('-').reverse().join('.'),
+    format: (value) => date.formatDate(value, 'DD.MM.YYYY'),
   },
   { name: 'actions', label: 'Действия', field: 'id', align: 'right' },
 ]
@@ -371,25 +374,35 @@ const sortOptions = columns
   .filter((column) => column.sortable)
   .map((column) => ({ label: column.label, value: column.name }))
 
-const search = ref('')
-const nameQuery = computed(() => search.value?.trim().toLocaleLowerCase('ru') || '')
-const filteredStudents = computed(() =>
-  students.value.filter((student) =>
-    student.name.toLocaleLowerCase('ru').includes(nameQuery.value),
-  ),
-)
+const search = ref(query.value.search)
 const selected = ref([])
-const pagination = ref({ sortBy: 'grade', descending: true, page: 1, rowsPerPage: 5 })
-watch(nameQuery, () => {
-  pagination.value.page = 1
+const pagination = ref({
+  sortBy: query.value.sortBy, descending: query.value.order === 'desc',
+  page: query.value.page, rowsPerPage: query.value.limit, rowsNumber: total.value,
 })
+function onRequest({ pagination: next }) {
+  pagination.value = { ...next, sortBy: next.sortBy || 'name' }
+  selected.value = []
+  store.loadStudents({
+    search: search.value?.trim() || '', sortBy: pagination.value.sortBy,
+    order: pagination.value.descending ? 'desc' : 'asc',
+    page: next.page, limit: next.rowsPerPage,
+  })
+}
+watch(search, () => onRequest({ pagination: { ...pagination.value, page: 1 } }))
+watch([total, query], () => {
+  pagination.value = { ...pagination.value, rowsNumber: total.value, page: query.value.page }
+})
+onRequest({ pagination: pagination.value })
 const editorOpen = ref(false)
 const step = ref(1)
 const stepForm = ref(null)
 const draft = ref({})
+let originalStudent = null
 const saveError = ref('')
-const required = (value) => Boolean(value?.trim()) || 'Заполните поле.'
+const required = (value) => (Boolean(value?.trim()) && value.trim().length <= 255) || 'Введите от 1 до 255 символов.'
 const gradeRule = (value) => readGrade(value) !== null || gradeError
+const leaveDateRule = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) && !value.startsWith('0000') && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value) || 'Укажите корректную дату окончания отпуска.'
 
 function readGrade(value) {
   const input = String(value ?? '').trim()
@@ -399,6 +412,7 @@ function readGrade(value) {
 }
 
 function openEditor(student) {
+  originalStudent = student ? { ...student } : null
   step.value = 1
   saveError.value = ''
   draft.value = {
@@ -425,21 +439,19 @@ async function saveStudent() {
   }
   try {
     if (id) {
-      await store.updateStudent(id, details)
+      const original = originalStudent
+      const changes = Object.fromEntries(Object.entries(details).filter(([key, value]) => original?.[key] !== value))
+      if (Object.keys(changes).length) await store.updateStudent(id, changes)
     } else {
-      await store.createStudent({
-        ...details,
-        id: uid(),
-        added: date.formatDate(new Date(), 'YYYY-MM-DD'),
-      })
+      await store.createStudent(details)
     }
     editorOpen.value = false
     $q.notify({
       type: 'positive',
       message: id ? 'Данные студента обновлены.' : 'Студент добавлен.',
     })
-  } catch {
-    saveError.value = 'Не удалось сохранить данные. Повторите попытку.'
+  } catch (err) {
+    saveError.value = err.message
   }
 }
 
@@ -464,9 +476,8 @@ function changeGrade(student, input = String(student.grade)) {
     try {
       await store.updateStudent(student.id, { grade })
       $q.notify({ type: 'positive', message: 'Оценка обновлена.' })
-    } catch {
-      $q.notify({ type: 'negative', message: 'Не удалось сохранить оценку. Повторите попытку.' })
-      changeGrade(student, value)
+    } catch (err) {
+      $q.notify({ type: 'negative', message: err.message })
     }
   })
 }
@@ -480,10 +491,10 @@ function confirmDelete(rows) {
     ok: { label: 'Удалить', color: 'negative', noCaps: true },
   }).onOk(async () => {
     try {
-      await store.deleteStudents(ids)
-      $q.notify({ type: 'positive', message: 'Выбранные записи удалены.' })
-    } catch {
-      $q.notify({ type: 'negative', message: 'Не удалось завершить удаление. Повторите попытку.' })
+      const result = await store.deleteStudents(ids)
+      $q.notify({ type: 'positive', message: `Удалено записей: ${result?.deleted ?? 1}.` })
+    } catch (err) {
+      $q.notify({ type: 'negative', message: err.message })
     } finally {
       selected.value = selected.value.filter((student) =>
         students.value.some(({ id }) => id === student.id),

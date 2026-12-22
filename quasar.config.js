@@ -44,7 +44,7 @@ export default defineConfig((ctx) => {
 
       vueRouterMode: 'hash',
       publicPath: '/',
-      env: process.env.API_URL ? { API_URL: process.env.API_URL } : {},
+      env: { API_URL: process.env.API_URL || (ctx.prod ? 'https://backend-for-progressapp.onrender.com/api/v1' : 'http://localhost:3001/api/v1') },
       // vueRouterBase,
 
       // define: {},

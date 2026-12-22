@@ -54,6 +54,7 @@
               class="lesson-button"
               label="Выйти"
               @click="logout"
+              :loading="auth.loading"
             />
           </template>
           <q-btn
@@ -122,9 +123,9 @@ watch(theme, (value) => $q.dark.set(value === 'auto' ? 'auto' : value === 'dark'
 const leftDrawerOpen = ref(false)
 const mainContent = ref(null)
 
-function logout() {
-  auth.logout()
-  router.replace({ name: 'login' })
+async function logout() {
+  if (await auth.logout()) router.replace({ name: 'login' })
+  else if (auth.error) $q.notify({ type: 'negative', message: auth.error })
 }
 
 watch(

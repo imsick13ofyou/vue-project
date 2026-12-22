@@ -7,6 +7,9 @@ import {
 } from 'vue-router'
 
 import routes from './routes.js'
+import { watch } from 'vue'
+import { onUnauthorized } from '../api/client.js'
+import { useStudentsStore } from '../stores/students.js'
 import { useAuthStore } from '../stores/auth.js'
 
 /*
@@ -35,8 +38,16 @@ export default defineRouter(({ store }) => {
     history: createHistory(process.env.VUE_ROUTER_BASE),
   })
 
-  Router.beforeEach((to) => {
-    if (to.meta.requiresAuth && !useAuthStore(store).user) {
+  const auth = useAuthStore(store)
+  watch(() => auth.user?.id, () => useStudentsStore(store).reset(), { flush: 'sync' })
+  onUnauthorized(() => {
+    auth.clear()
+    const current = Router.currentRoute.value
+    if (current.meta.requiresAuth) Router.replace({ name: 'login', query: { redirect: current.fullPath } })
+  })
+  Router.beforeEach(async (to) => {
+    await auth.restore()
+    if (to.meta.requiresAuth && !auth.user) {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
   })

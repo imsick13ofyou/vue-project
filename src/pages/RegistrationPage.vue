@@ -8,6 +8,7 @@
         label="Имя"
         autocomplete="given-name"
         aria-required="true"
+        :disable="saving"
         lazy-rules="ondemand"
         :rules="nameRules"
       />
@@ -18,6 +19,7 @@
         autocomplete="email"
         inputmode="email"
         aria-required="true"
+        :disable="saving"
         lazy-rules="ondemand"
         :rules="emailRules"
       />
@@ -28,10 +30,12 @@
         step="any"
         label="Возраст"
         aria-required="true"
+        :disable="saving"
         lazy-rules="ondemand"
         :rules="ageRules"
       />
-      <q-toggle v-model="consent" label="Согласен с условиями" />
+      <q-toggle :disable="saving" v-model="consent" label="Согласен с условиями" />
+      <q-banner v-if="error" class="text-negative" role="alert">{{ error }}</q-banner>
       <div class="row q-gutter-sm q-mt-sm">
         <q-btn
           unelevated
@@ -40,12 +44,14 @@
           class="lesson-button"
           color="primary"
           label="Отправить"
-          :disable="!consent"
+          :disable="!consent || saving"
+          :loading="saving"
         />
         <q-btn
           outline
           no-caps
           type="reset"
+          :disable="saving"
           class="lesson-button"
           color="primary"
           label="Очистить"
@@ -80,29 +86,39 @@
 
 <script setup>
 import { ref } from 'vue'
+import { register } from '../api/catalog.js'
 
 const name = ref('')
 const email = ref('')
 const age = ref('')
 const consent = ref(false)
 const submitted = ref(null)
+const saving = ref(false)
+const error = ref('')
 
-const nameRules = [(value) => value.trim().length >= 2 || 'Введите не менее двух символов']
+const nameRules = [(value) => (value.trim().length > 0 && value.trim().length <= 255) || 'Введите от 1 до 255 символов']
 const emailRules = [
   (value) =>
-    /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(value) || 'Введите адрес в формате имя@домен.ру',
+    value.length <= 254 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(value) || 'Введите адрес в формате имя@домен.ру',
 ]
 const ageRules = [
-  (value) => (Number(value) >= 18 && Number(value) <= 100) || 'Введите возраст от 18 до 100 лет',
+  (value) => (Number.isInteger(Number(value)) && Number(value) >= 18 && Number(value) <= 100) || 'Введите возраст от 18 до 100 лет',
 ]
 
-function submit() {
-  if (consent.value) {
-    submitted.value = { name: name.value, email: email.value, age: Number(age.value) }
-  }
+async function submit() {
+  if (!consent.value || saving.value) return
+  saving.value = true
+  error.value = ''
+  submitted.value = null
+  try {
+    submitted.value = await register({ name: name.value, email: email.value, age: Number(age.value), consent: true })
+  } catch (err) { error.value = err.message }
+  finally { saving.value = false }
 }
 
 function reset() {
+  if (saving.value) return
+  error.value = ''
   name.value = ''
   email.value = ''
   age.value = ''
