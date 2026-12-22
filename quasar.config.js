@@ -43,7 +43,7 @@ export default defineConfig((ctx) => {
       // filenameBasedRouting: true,
 
       vueRouterMode: 'hash',
-      publicPath: ctx.prod ? '/vue-project/' : '/',
+      publicPath: '/',
       env: process.env.API_URL ? { API_URL: process.env.API_URL } : {},
       // vueRouterBase,
 
